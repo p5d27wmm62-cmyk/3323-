@@ -1,0 +1,1694 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>東涌档案室 · Tung Chung Archive Room</title>
+
+<!-- ============================================================
+     原有 qgis2web / Leaflet 資源（路徑加上子資料夾前綴，仍為相對路徑）
+     ============================================================ -->
+<link rel="stylesheet" href="qgis2web_2026_11_29-00_38_01_989223/css/leaflet.css">
+<link rel="stylesheet" href="qgis2web_2026_11_29-00_38_01_989223/css/L.Control.Layers.Tree.css">
+<link rel="stylesheet" href="qgis2web_2026_11_29-00_38_01_989223/css/qgis2web.css">
+<link rel="stylesheet" href="qgis2web_2026_11_29-00_38_01_989223/css/fontawesome-all.min.css">
+<link rel="stylesheet" href="qgis2web_2026_11_29-00_38_01_989223/css/MarkerCluster.css">
+<link rel="stylesheet" href="qgis2web_2026_11_29-00_38_01_989223/css/MarkerCluster.Default.css">
+<link rel="stylesheet" href="qgis2web_2026_11_29-00_38_01_989223/css/leaflet.photon.css">
+
+<style>
+/* ============================================================
+   基本版型
+   ============================================================ */
+:root{
+  --cream:#f6ebd8; --cream-deep:#e7d3b2; --ink:#3a2f27;
+  --gold:#c89547; --night:#131a2c; --warm:#ffd79a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#100c0b;color:#f4ecdf;
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+.scene{position:fixed;inset:0;opacity:0;visibility:hidden;overflow:hidden;
+  transition:opacity .75s ease,visibility .75s ease}
+.scene.is-active{opacity:1;visibility:visible}
+
+/* ------------------------------------------------------------
+   右上角控制列
+   ------------------------------------------------------------ */
+#topbar{position:fixed;top:12px;right:12px;z-index:9000;display:flex;gap:6px;
+  flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 24px)}
+#topbar button{border:1px solid rgba(255,255,255,.25);border-radius:999px;
+  background:rgba(24,19,16,.72);color:#f6ead7;padding:7px 13px;font-size:13px;
+  letter-spacing:.04em;backdrop-filter:blur(6px);transition:.2s}
+#topbar button:hover{background:rgba(90,64,38,.9)}
+#topbar button.is-current{border-color:var(--gold);background:rgba(160,112,52,.9);color:#fff}
+
+/* ------------------------------------------------------------
+   第一幕：奶油色迎賓敲門畫面
+   ------------------------------------------------------------ */
+#scene-door{background:radial-gradient(ellipse at 50% 38%,#fffaf0 0%,#f5e9d5 48%,#e3cda9 100%);
+  color:var(--ink)}
+.door-deco{position:absolute;inset:0;pointer-events:none;opacity:.35}
+.door-deco i{position:absolute;border:1px solid #cbb08a;border-radius:50%}
+.door-deco i:nth-child(1){width:62vw;height:62vw;left:-18vw;top:-14vw}
+.door-deco i:nth-child(2){width:52vw;height:52vw;right:-16vw;bottom:-18vw}
+.welcome-copy{position:absolute;top:9%;left:0;right:0;text-align:center;z-index:3}
+.welcome-copy h1{margin:0;font-size:clamp(28px,4.2vw,52px);font-weight:700;letter-spacing:.18em;
+  color:#4b3828;text-shadow:0 2px 0 #fff8e8}
+.welcome-copy p{margin:10px 0 0;font-size:clamp(12px,1.5vw,17px);color:#8b7359;letter-spacing:.12em}
+.door-wrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%);
+  width:clamp(190px,22vw,290px);text-align:center;z-index:2;cursor:pointer}
+.arch{position:relative;width:100%;aspect-ratio:0.72;border-radius:48% 48% 8px 8px;
+  background:linear-gradient(105deg,#c8a97e 0%,#ecd9b6 42%,#dcc099 72%,#b99769 100%);
+  border:clamp(8px,1vw,13px) solid #8d6b49;
+  box-shadow:0 18px 34px rgba(94,65,34,.28),inset 0 0 0 4px rgba(255,249,235,.35)}
+.fanlight{position:absolute;left:9%;right:9%;top:4%;height:30%;border-radius:48% 48% 0 0;
+  background-color:#ead8b4;
+  background-image:repeating-linear-gradient(45deg,rgba(122,91,58,.55) 0 1px,transparent 1px 15px),
+                   repeating-linear-gradient(-45deg,rgba(122,91,58,.55) 0 1px,transparent 1px 15px);
+  border-bottom:3px solid #a58257;box-shadow:inset 0 3px 12px rgba(90,60,30,.25)}
+.door-plate{position:absolute;left:50%;top:39%;transform:translateX(-50%);white-space:nowrap;
+  padding:6px 13px;border-radius:6px;background:linear-gradient(#e8c274,#c99a4b);
+  border:1px solid #a97c38;color:#4b361d;font-size:clamp(11px,1.25vw,15px);font-weight:700;
+  letter-spacing:.08em;box-shadow:0 3px 7px rgba(80,50,20,.3)}
+.door-panel{position:absolute;left:12%;right:12%;top:50%;bottom:11%;border:2px solid rgba(139,104,66,.55);
+  border-radius:5px;box-shadow:inset 0 3px 10px rgba(122,87,48,.18)}
+.knob{position:absolute;right:7%;top:57%;width:clamp(13px,1.5vw,20px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff3d2,#c99c53 70%,#8e6a32);
+  box-shadow:0 2px 5px rgba(70,45,20,.5)}
+.steps{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:-2px}
+.steps i{display:block;height:clamp(9px,1.1vw,15px);border-radius:4px;
+  background:linear-gradient(#f0e0c2,#cdb28d);box-shadow:0 3px 5px rgba(100,70,40,.18)}
+.steps i:nth-child(1){width:52%}.steps i:nth-child(2){width:70%}.steps i:nth-child(3){width:88%}
+.mailbox{position:absolute;left:calc(50% - clamp(210px,25vw,350px));top:56%;width:clamp(62px,7vw,96px);
+  z-index:2;cursor:pointer}
+.mailbox .box{height:clamp(48px,5.5vw,74px);border-radius:48% 48% 8px 8px;
+  background:linear-gradient(120deg,#245c5c,#3e8a80);border:5px solid #1b4949;
+  box-shadow:0 8px 14px rgba(40,70,60,.25);position:relative}
+.mailbox .box:after{content:"POST";position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);
+  color:#f4e6c8;font-size:10px;letter-spacing:.12em}
+.mailbox .flag{position:absolute;right:-10px;top:12px;width:18px;height:14px;background:#c75b4a;border-radius:2px}
+.mailbox .pole{width:32%;height:clamp(50px,7vw,96px);margin:0 auto;
+  background:linear-gradient(90deg,#d8c19c,#b79a70)}
+.mailbox .base{width:70%;height:12px;margin:0 auto;border-radius:50%;background:#b79a70}
+.plant{position:absolute;right:calc(50% - clamp(230px,27vw,380px));top:60%;width:clamp(70px,8vw,112px);z-index:2;cursor:pointer}
+.plant .pot{width:74%;height:clamp(42px,5vw,68px);margin:0 auto;
+  background:linear-gradient(100deg,#b9552f,#e07b43);clip-path:polygon(8% 0,92% 0,80% 100%,20% 100%);
+  box-shadow:0 8px 12px rgba(120,60,30,.25)}
+.plant .leaf{position:absolute;bottom:70%;left:50%;width:26%;height:60%;
+  background:#3f7d47;border-radius:80% 10% 80% 10%;transform-origin:bottom center}
+.plant .leaf:nth-child(1){transform:translateX(-110%) rotate(-28deg)}
+.plant .leaf:nth-child(2){transform:translateX(-45%) rotate(-8deg);background:#4f9252}
+.plant .leaf:nth-child(3){transform:translateX(20%) rotate(15deg);background:#356e3e}
+.plant .leaf:nth-child(4){transform:translateX(85%) rotate(38deg)}
+.enter-btn{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);z-index:4;
+  border:0;border-radius:999px;background:#3b3027;color:#fff4dd;padding:12px 26px;font-size:15px;
+  letter-spacing:.1em;box-shadow:0 8px 20px rgba(60,40,20,.3);transition:.25s}
+.enter-btn:hover{transform:translateX(-50%) translateY(-3px);background:#5a4530}
+
+/* ------------------------------------------------------------
+   第二幕：Three.js 真正的 3D 木屋檔案室
+   ------------------------------------------------------------ */
+#scene-room{background:#070c18}
+.room-stage{position:absolute;inset:0;overflow:hidden;cursor:grab}
+.room-stage:active{cursor:grabbing}
+#room3d{position:absolute;inset:0}
+#room3d canvas{display:block;width:100%;height:100%}
+.room-hint{position:absolute;left:18px;bottom:16px;z-index:8;font-size:12px;color:#e7d6b6;
+  background:rgba(20,15,12,.6);padding:8px 12px;border-radius:8px;border:1px solid rgba(255,220,170,.18);
+  transition:background .7s ease,color .7s ease;pointer-events:none}
+#scene-room.lights-off .room-hint{background:rgba(5,10,20,.62);color:#c9d6e5;border-color:rgba(150,190,235,.22)}
+#room3d-error{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  color:#f3dfbd;background:#111;font-size:15px;text-align:center;padding:24px}
+.light-switch{display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.25);border-radius:999px;
+  background:rgba(24,19,16,.72);color:#f6ead7;padding:6px 8px 6px 12px;font-size:13px;backdrop-filter:blur(6px)}
+.light-switch .bulb{font-size:15px;line-height:1}
+.light-switch .state{min-width:34px;text-align:center;font-weight:700;color:#ffd79a}
+.light-switch .sound-btn{width:25px;height:25px;border:1px solid rgba(255,255,255,.2);border-radius:50%;
+  background:rgba(255,255,255,.08);color:#f6ead7;font-size:12px;line-height:1;padding:0}
+.light-switch .sound-btn:hover{background:rgba(255,255,255,.18)}
+.light-switch:hover{background:rgba(90,64,38,.9)}
+#scene-room.lights-off .light-switch{background:rgba(10,20,38,.72);border-color:rgba(150,190,235,.3)}
+#scene-room.lights-off .light-switch .state{color:#9ec5ef}
+
+/* ------------------------------------------------------------
+   第三幕：原有 QGIS / Leaflet 地圖 + VOSviewer 面板
+   ------------------------------------------------------------ */
+#scene-map{background:#eee}
+#workspace{display:flex;width:100%;height:100%;min-height:0}
+#workspace #map{position:relative!important;top:auto!important;left:auto!important;
+  width:50%!important;height:100%!important;flex:0 0 50%}
+#network-panel{flex:1;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;min-width:0;
+  background:#f4f1ea;color:#2d2a26}
+#network-panel h3{margin:0 0 4px;font-size:18px}
+#network-panel p{margin:0 0 10px;font-size:13px;color:#6d665c}
+#vos-frame{flex:1;width:100%;min-height:350px;border:1px solid #ccc;background:#fff}
+@media (max-width:700px){
+  #workspace{flex-direction:column}
+  #workspace #map{width:100%!important;height:45vh!important;flex:none}
+  #network-panel{min-height:50vh}
+  #vos-frame,#network-photo{min-height:240px}
+}
+
+/* ------------------------------------------------------------
+   彈窗：檔案書 / 照片放大 / 說明
+   ------------------------------------------------------------ */
+.modal{position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;
+  background:rgba(10,8,7,.78);padding:18px;backdrop-filter:blur(4px)}
+.modal.is-open{display:flex}
+.modal-card{width:min(980px,94vw);max-height:88vh;overflow:auto;border-radius:12px;
+  background:linear-gradient(150deg,#f7eddc,#e8d8bd);color:#3b3026;
+  box-shadow:0 24px 70px rgba(0,0,0,.6);padding:22px 24px}
+.modal-card h2{margin:0 0 4px;font-size:22px;letter-spacing:.08em}
+.modal-card .sub{font-size:13px;color:#7c6850;margin:0 0 16px}
+.modal-close{position:absolute;top:14px;right:18px;border:0;background:#4b3828;color:#fff5e4;
+  border-radius:999px;padding:6px 14px;font-size:13px}
+.back-room-btn{border:1px solid rgba(255,255,255,.32);border-radius:999px;background:#5a432e;color:#fff5e4;
+  padding:7px 15px;font-size:13px;font-weight:600;letter-spacing:.04em;cursor:pointer;transition:.2s}
+.back-room-btn:hover{background:#8a6237;transform:translateY(-1px)}
+.modal .back-room-btn{position:absolute;top:14px;right:104px;z-index:2}
+.map-back{position:absolute;top:12px;left:12px;z-index:800;background:rgba(38,29,21,.85);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.book-layout{display:grid;grid-template-columns:220px 1fr;gap:18px}
+.book-nav{display:flex;flex-direction:column;gap:6px}
+.book-nav button{text-align:left;border:1px solid #cbb693;background:#fbf3e4;border-radius:6px;
+  padding:9px 11px;font-size:14px;color:#4b3828;transition:.2s}
+.book-nav button:hover,.book-nav button.is-current{background:#c89547;color:#fff;border-color:#a97c38}
+.book-page{background:#fffaf0;border:1px solid #d8c5a4;border-radius:8px;padding:18px 20px;min-height:320px}
+.book-page h3{margin:0 0 4px;font-size:20px}
+.book-page .place{font-size:12px;color:#8a7357;letter-spacing:.1em;margin-bottom:14px}
+.book-page h4{margin:16px 0 5px;font-size:14px;color:#8a5c2c}
+.book-page p,.book-page li{font-size:14px;line-height:1.85;color:#4a3d31}
+.book-page ul{margin:4px 0;padding-left:20px}
+.photo-view{display:grid;grid-template-columns:1fr 260px;gap:18px;align-items:start}
+.photo-view img{width:100%;max-height:60vh;object-fit:contain;background:#2c241e;border-radius:8px}
+.photo-meta h3{margin:0 0 8px;font-size:18px}
+.photo-meta p{font-size:13px;line-height:1.8;color:#5c4b39}
+.photo-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.photo-actions button{border:0;border-radius:6px;background:#6d4d2c;color:#fff5e6;padding:8px 14px;font-size:13px}
+.help-body{font-size:14px;line-height:1.9;color:#4a3d31}
+.help-body code{background:#e3d3b8;padding:1px 5px;border-radius:4px}
+@media (max-width:760px){
+  .book-layout,.photo-view{grid-template-columns:1fr}
+  .book-nav{flex-direction:row;flex-wrap:wrap}
+  .welcome-copy{top:7%}
+  .mailbox,.plant{opacity:.9}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= 右上角控制列 ================= -->
+<div id="topbar" role="navigation" aria-label="場景控制">
+  <button type="button" data-go="door">回到門口</button>
+  <button type="button" data-go="room">房間場景</button>
+  <button type="button" data-go="map">東涌地圖</button>
+  <button type="button" id="openBookBtn">檔案書</button>
+  <button type="button" class="light-switch" id="lightToggle" aria-pressed="false" aria-label="切換室內燈光">
+    <span class="bulb" id="lightIcon">☀</span><span>開燈</span><span class="state" id="lightState">ON</span>
+    <span class="sound-btn" id="soundToggle" role="button" tabindex="0" aria-label="切換音效" title="音效開／關">♪</span>
+  </button>
+  <button type="button" id="resetViewBtn">重設視角</button>
+  <button type="button" id="openHelpBtn">說明</button>
+</div>
+
+<!-- ================= 第一幕：迎賓敲門 ================= -->
+<section id="scene-door" class="scene is-active" aria-label="東涌档案室迎賓畫面">
+  <div class="door-deco"><i></i><i></i></div>
+  <header class="welcome-copy">
+    <h1>東涌档案室</h1>
+    <p>輕敲房門，走進東涌村落與田野記憶</p>
+  </header>
+  <div class="mailbox" id="mailboxHotspot" title="輕敲郵筒">
+    <div class="box"></div><div class="flag"></div><div class="pole"></div><div class="base"></div>
+  </div>
+  <div class="door-wrap" id="doorHotspot" role="button" tabindex="0" title="点击开门">
+    <div class="arch">
+      <div class="fanlight"></div>
+      <div class="door-plate">東涌档案室</div>
+      <div class="door-panel"></div>
+      <div class="knob"></div>
+    </div>
+    <div class="steps"><i></i><i></i><i></i></div>
+  </div>
+  <div class="plant" id="plantHotspot" title="盆栽">
+    <div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div>
+    <div class="pot"></div>
+  </div>
+  <button class="enter-btn" id="enterBtn" type="button">推開門進入 →</button>
+</section>
+
+<!-- ================= 第二幕：Three.js 3D 東涌档案室 ================= -->
+<section id="scene-room" class="scene" aria-label="東涌档案室 3D 室內場景">
+  <div class="room-stage" id="roomStage">
+    <div id="room3d"></div>
+    <div id="room3d-error">3D 場景載入失敗，請確認 vendor/three.min.js 存在，或使用本機伺服器開啟。</div>
+    <div class="room-hint">移動滑鼠環視 · 拖曳可微調視角 · 點擊相框換照片／茶几上的檔案書翻閱 · 左牆地圖可切換東涌地圖</div>
+  </div>
+</section>
+
+<!-- ================= 第三幕：原有 QGIS / Leaflet 地圖 ================= -->
+<section id="scene-map" class="scene" aria-label="東涌地圖與_network_面板">
+  <button class="back-room-btn map-back" type="button" data-back-room>← 返回客廳</button>
+  <div id="workspace">
+    <div id="map"></div>
+    <aside id="network-panel">
+      <h3 id="network-title">Village Network</h3>
+      <p id="network-hint">Click a village point on the map.</p>
+      <iframe id="vos-frame" title="VOSviewer network" src="about:blank"></iframe>
+      <img id="network-photo" title="拍攝照片" alt="拍攝照片" src="" style="display:none;flex:1;width:100%;min-height:350px;object-fit:contain;background:#241f1a;border:1px solid #ccc"/>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= 彈窗 ================= -->
+<div class="modal" id="bookModal" role="dialog" aria-modal="true" aria-label="人文檔案書">
+  <div class="modal-card" style="position:relative">
+    <button class="modal-close" type="button" data-close="bookModal">關閉 ✕</button>
+    <button class="back-room-btn" type="button" data-back-room>← 返回客廳</button>
+    <h2>東涌人文檔案書</h2>
+    <p class="sub">村名、村落編號、關鍵詞、共現詞與 VOSviewer 連結直接讀取地圖圖層（缺欄位會明確標示）</p>
+    <div class="book-layout">
+      <div class="book-nav" id="bookNav"></div>
+      <div class="book-page" id="bookPage"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="photoModal" role="dialog" aria-modal="true" aria-label="照片放大">
+  <div class="modal-card" style="position:relative">
+    <button class="modal-close" type="button" data-close="photoModal">關閉 ✕</button>
+    <button class="back-room-btn" type="button" data-back-room>← 返回客廳</button>
+    <div class="photo-view">
+      <img id="photoBig" src="" alt="田野照片">
+      <div class="photo-meta">
+        <h3 id="photoTitle"></h3>
+        <p id="photoNote"></p>
+        <div class="photo-actions">
+          <button type="button" id="photoPrev">← 上一張</button>
+          <button type="button" id="photoNext">下一張 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-label="操作說明">
+  <div class="modal-card" style="position:relative">
+    <button class="modal-close" type="button" data-close="helpModal">關閉 ✕</button>
+    <button class="back-room-btn" type="button" data-back-room>← 返回客廳</button>
+    <h2>操作說明</h2>
+    <div class="help-body">
+      <p>1. 在門口點擊門、門牌、門把或「推開門進入」按鈕，進入檔案室。</p>
+      <p>2. 室內左牆相框：點擊任一相框可放大照片，並用「上一張／下一張」更換該相框顯示的照片。</p>
+      <p>3. 茶几上的「檔案書」：點擊後可翻閱東涌各村人文資料；內容直接讀取地圖圖層 <code>json_M2final_villages_text_point_2</code>，更新地圖資料後重新整理即同步。</p>
+      <p>4. 右上角「東涌地圖」：顯示原有的 Leaflet 地圖、圖層與 VOSviewer 面板；點擊紅色村落點即切換網路。</p>
+      <p>5. 室內為 Three.js 3D 場景：移動滑鼠可環視、拖曳可微調、右上角可重設視角。</p>
+      <p>6. 右上角「開燈／關燈」可切換暖光與暗夜氛圍；按鍵音效由瀏覽器即時合成，♪ 可靜音。</p>
+      <p>7. 檔案書、照片與地圖介面皆有「← 返回客廳」按鈕；按 <code>Esc</code> 亦可回到 3D 房間。</p>
+      <p>8. 所有圖片、資料與腳本均使用相對路徑，可直接於本機伺服器或 GitHub Pages 部署。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     原有 qgis2web / Leaflet 腳本（原樣保留，僅加上子資料夾前綴）
+     ============================================================ -->
+<script src="qgis2web_2026_11_29-00_38_01_989223/js/qgis2web_expressions.js"></script>
+        <script src="qgis2web_2026_11_29-00_38_01_989223/js/leaflet.js"></script>
+        <script src="qgis2web_2026_11_29-00_38_01_989223/js/L.Control.Layers.Tree.min.js"></script>
+        <script src="qgis2web_2026_11_29-00_38_01_989223/js/leaflet.rotatedMarker.js"></script>
+        <script src="qgis2web_2026_11_29-00_38_01_989223/js/leaflet.pattern.js"></script>
+        <script src="qgis2web_2026_11_29-00_38_01_989223/js/leaflet-hash.js"></script>
+        <script src="qgis2web_2026_11_29-00_38_01_989223/js/Autolinker.min.js"></script>
+        <script src="qgis2web_2026_11_29-00_38_01_989223/js/rbush.min.js"></script>
+        <script src="qgis2web_2026_11_29-00_38_01_989223/js/labelgun.min.js"></script>
+        <script src="qgis2web_2026_11_29-00_38_01_989223/js/labels.js"></script>
+        <script src="qgis2web_2026_11_29-00_38_01_989223/js/leaflet.photon.js"></script>
+        <script src="qgis2web_2026_11_29-00_38_01_989223/js/leaflet.markercluster.js"></script>
+        <script src="qgis2web_2026_11_29-00_38_01_989223/data/3323M1uncertain_1.js"></script>
+        <script src="qgis2web_2026_11_29-00_38_01_989223/data/M2final_villages_text_point_2.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[22.2610350135187,113.91301111273545],[22.296790178686095,113.95686273583807]]);
+        /* 已停用 L.Hash，避免與三幕場景的 #room / #map / #book 路由衝突 */
+        // var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    var img = popup._contentNode.querySelector('td img');
+                    if (img) {
+                        // If already loaded (cache), update immediately
+                        if (img.complete && img.naturalHeight > 0) {
+                            popup.update();
+                        } else {
+                            img.addEventListener('load', function() {
+                                popup.update();
+                            });
+                            img.addEventListener('error', function() {
+                                popup.update();
+                            });
+                        }
+                    }
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_omp100_2025_clipped_0');
+        map.getPane('pane_omp100_2025_clipped_0').style.zIndex = 400;
+        var img_omp100_2025_clipped_0 = 'qgis2web_2026_11_29-00_38_01_989223/data/omp100_2025_clipped_0.png';
+        var img_bounds_omp100_2025_clipped_0 = [[22.258713230084844,113.87447498509259],[22.33364164443673,113.97475724974854]];
+        var layer_omp100_2025_clipped_0 = new L.imageOverlay(img_omp100_2025_clipped_0,
+                                              img_bounds_omp100_2025_clipped_0,
+                                              {pane: 'pane_omp100_2025_clipped_0'});
+        bounds_group.addLayer(layer_omp100_2025_clipped_0);
+        map.addLayer(layer_omp100_2025_clipped_0);
+        function pop_3323M1uncertain_1(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['place_name'] !== null ? autolinker.link(String(feature.properties['place_name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['拍攝地點：于舟逸樓天台'] !== null ? autolinker.link(String(feature.properties['拍攝地點：于舟逸樓天台']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['notes'] !== null ? autolinker.link(String(feature.properties['notes']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['photo_no'] !== null ? autolinker.link(String(feature.properties['photo_no']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['box_no'] !== null ? autolinker.link(String(feature.properties['box_no']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['file_name'] !== null ? autolinker.link(String(feature.properties['file_name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['keycode'] !== null ? autolinker.link(String(feature.properties['keycode']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">photo_path</th>\
+                        <td>' + (feature.properties['photo_path'] !== null ? '<img class="popup-photo" src="' + String(feature.properties['photo_path']).split('/').pop().trim().replace(/'/g, '\'').replace(/"/g, '&quot;') + '" alt="田野照片" style="max-width:100%;max-height:220px;display:block;margin-top:4px">' : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['photographer'] !== null ? autolinker.link(String(feature.properties['photographer']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['handler'] !== null ? autolinker.link(String(feature.properties['handler']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Sorting_date'] !== null ? autolinker.link(String(feature.properties['Sorting_date']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['latitude'] !== null ? autolinker.link(String(feature.properties['latitude']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['longitude'] !== null ? autolinker.link(String(feature.properties['longitude']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['location_uncertainty_m'] !== null ? autolinker.link(String(feature.properties['location_uncertainty_m']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['location_uncertainty_note'] !== null ? autolinker.link(String(feature.properties['location_uncertainty_note']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_3323M1uncertain_1_0() {
+            return {
+                pane: 'pane_3323M1uncertain_1',
+                radius: 6.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(6,244,195,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_3323M1uncertain_1');
+        map.getPane('pane_3323M1uncertain_1').style.zIndex = 401;
+        map.getPane('pane_3323M1uncertain_1').style['mix-blend-mode'] = 'normal';
+        var layer_3323M1uncertain_1 = new L.geoJson(json_3323M1uncertain_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_3323M1uncertain_1',
+            layerName: 'layer_3323M1uncertain_1',
+            pane: 'pane_3323M1uncertain_1',
+            onEachFeature: pop_3323M1uncertain_1,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_3323M1uncertain_1_0(feature));
+            },
+        });
+        var cluster_3323M1uncertain_1 = new L.MarkerClusterGroup({showCoverageOnHover: false,
+            spiderfyDistanceMultiplier: 2});
+        cluster_3323M1uncertain_1.addLayer(layer_3323M1uncertain_1);
+
+        bounds_group.addLayer(layer_3323M1uncertain_1);
+        cluster_3323M1uncertain_1.addTo(map);
+        function pop_M2final_villages_text_point_2(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>village_id</strong><br />' + (feature.properties['village_id'] !== null ? autolinker.link(String(feature.properties['village_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">village_name</th>\
+                        <td>' + (feature.properties['village_name'] !== null ? autolinker.link(String(feature.properties['village_name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">top_terms</th>\
+                        <td>' + (feature.properties['top_terms'] !== null ? autolinker.link(String(feature.properties['top_terms']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">collocates</th>\
+                        <td>' + (feature.properties['collocates'] !== null ? autolinker.link(String(feature.properties['collocates']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">vos_url</th>\
+                        <td>' + (feature.properties['vos_url'] !== null ? autolinker.link(String(feature.properties['vos_url']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_M2final_villages_text_point_2_0() {
+            return {
+                pane: 'pane_M2final_villages_text_point_2',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(196,60,57,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_M2final_villages_text_point_2');
+        map.getPane('pane_M2final_villages_text_point_2').style.zIndex = 402;
+        map.getPane('pane_M2final_villages_text_point_2').style['mix-blend-mode'] = 'normal';
+        var layer_M2final_villages_text_point_2 = new L.geoJson(json_M2final_villages_text_point_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_M2final_villages_text_point_2',
+            layerName: 'layer_M2final_villages_text_point_2',
+            pane: 'pane_M2final_villages_text_point_2',
+            onEachFeature: pop_M2final_villages_text_point_2,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_M2final_villages_text_point_2_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_M2final_villages_text_point_2);
+        map.addLayer(layer_M2final_villages_text_point_2);
+        setBounds();
+        L.ImageOverlay.include({
+            getBounds: function () {
+                return this._bounds;
+            }
+        });
+        </script>        
+        <script>
+        (function(){
+        if(typeof map==="undefined" || typeof map.on!=="function"){
+        console.error("Leaflet map not found");return;
+        }
+        function photoFileFromProps(props){
+        if(!props)return "";
+        const raw=props.photo_path||props.file_name||"";
+        const m=String(raw).match(/B22P\d+\.jpe?g/i);
+        return m?m[0]:"";
+        }
+        map.on("popupopen",function(event){
+        const src=event.popup&&event.popup._source;
+        const props=src&&src.feature&&src.feature.properties;
+        if(!props)return;
+        const title=document.getElementById("network-title");
+        const hint=document.getElementById("network-hint");
+        const frame=document.getElementById("vos-frame");
+        const photo=document.getElementById("network-photo");
+        if(props.vos_url){
+          let url;
+          try{url=new URL(String(props.vos_url));}
+          catch(e){console.error("Invalid VOSviewer URL");return;}
+          if(url.origin!=="https://app.vosviewer.com")return;
+          url.searchParams.set("simple_ui","true");
+          title.textContent=props.village_name||"Village Network";
+          hint.textContent="共現網路 · "+(props.village_id||"");
+          photo.style.display="none";
+          frame.style.display="block";
+          frame.src=url.toString();
+          return;
+        }
+        const file=photoFileFromProps(props);
+        if(file){
+          title.textContent=props.place_name||"東涌田野照片";
+          hint.textContent=(props.photo_no||"")+" · "+file+(props.notes?" · "+props.notes:"");
+          frame.style.display="none";
+          frame.src="about:blank";
+          photo.src=file;
+          photo.style.display="block";
+        }
+        });
+        setTimeout(function(){map.invalidateSize();},100);
+        })();
+        </script>
+    
+
+<script src="vendor/three.min.js"></script>
+<script>
+/* ==================================================================
+   ★★★ 設定區 A：相框照片清單 ★★★
+   ------------------------------------------------------------------
+   - 所有照片放在本頁同一層資料夾，使用相對路徑（檔名即可）。
+   - 想要增減照片：在下面的陣列加／刪一筆 { file, title, note }。
+   - 想要替換說明：直接修改 title / note 的文字。
+   ================================================================== */
+const PHOTO_LIST = [
+  { file: "B22P01.jpg", title: "東涌田野照片 B22P01.jpg", note: "掃描自實體相片 B22P01.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P02.jpg", title: "東涌田野照片 B22P02.jpg", note: "掃描自實體相片 B22P02.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P03.jpg", title: "東涌田野照片 B22P03.jpg", note: "掃描自實體相片 B22P03.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P04.jpg", title: "東涌田野照片 B22P04.jpg", note: "掃描自實體相片 B22P04.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P05.jpg", title: "東涌田野照片 B22P05.jpg", note: "掃描自實體相片 B22P05.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P06.jpg", title: "東涌田野照片 B22P06.jpg", note: "掃描自實體相片 B22P06.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P07.jpg", title: "東涌田野照片 B22P07.jpg", note: "掃描自實體相片 B22P07.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P08.jpg", title: "東涌田野照片 B22P08.jpg", note: "掃描自實體相片 B22P08.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P09.jpg", title: "東涌田野照片 B22P09.jpg", note: "掃描自實體相片 B22P09.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P10.jpg", title: "東涌田野照片 B22P10.jpg", note: "掃描自實體相片 B22P10.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P11.jpg", title: "東涌田野照片 B22P11.jpg", note: "掃描自實體相片 B22P11.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P12.jpg", title: "東涌田野照片 B22P12.jpg", note: "掃描自實體相片 B22P12.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P13.jpg", title: "東涌田野照片 B22P13.jpg", note: "掃描自實體相片 B22P13.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P14.jpg", title: "東涌田野照片 B22P14.jpg", note: "掃描自實體相片 B22P14.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P15.jpg", title: "東涌田野照片 B22P15.jpg", note: "掃描自實體相片 B22P15.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P16.jpg", title: "東涌田野照片 B22P16.jpg", note: "掃描自實體相片 B22P16.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P17.jpg", title: "東涌田野照片 B22P17.jpg", note: "掃描自實體相片 B22P17.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P18.jpg", title: "東涌田野照片 B22P18.jpg", note: "掃描自實體相片 B22P18.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P19.jpg", title: "東涌田野照片 B22P19.jpg", note: "掃描自實體相片 B22P19.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P20.jpg", title: "東涌田野照片 B22P20.jpg", note: "掃描自實體相片 B22P20.jpg；請於設定區補充拍攝地點、人物與說明。" },
+  { file: "B22P21.jpg", title: "東涌田野照片 B22P21.jpg", note: "掃描自實體相片 B22P21.jpg；請於設定區補充拍攝地點、人物與說明。" },
+];
+
+/* ==================================================================
+   ★★★ 設定區 B：檔案書資料對應（自動讀取地圖圖層） ★★★
+   ------------------------------------------------------------------
+   - 檔案書不再使用空白佔位符：開啟時直接讀取 qgis2web 的村落圖層
+     json_M2final_villages_text_point_2（由 data/ 下的 .js 載入）。
+   - FIELD_ALIASES：欄位名稱對應表。日後若地名圖層改欄名，只改這裡即可。
+   - VILLAGE_ORDER：書頁排序；比對不到時排在後面。
+   - 原資料沒有某欄位時，書頁會顯示「資料中暫無此欄位」，不編造內容。
+   ================================================================== */
+const VILLAGE_ORDER = ["下嶺皮", "上嶺皮", "黃家圍", "石榴埔", "莫家村"];
+
+const FIELD_ALIASES = {
+  id:         ["village_id", "村編號", "id"],
+  name:       ["village_name", "村名", "name", "village"],
+  keywords:   ["top_terms", "關鍵詞", "keywords", "terms", "詞彙"],
+  collocates: ["collocates", "共現詞", "collocation", "共現"],
+  intro:      ["history", "story", "interview", "description", "notes", "歷史", "聚落", "人文", "訪談", "摘要"],
+  vos:        ["vos_url", "vosviewer", "vos", "url"]
+};
+
+/* ==================================================================
+   ★★★ 設定區 C：相框版面與地圖／VOSviewer 設定 ★★★
+   ------------------------------------------------------------------
+   - frameSlots：定義牆上相框的位置（百分比）與初始照片項目。
+   - 想加相框：複製一筆並微調 left/top/w/h；相框會自動循環照片。
+   - VOS 設定保留給地圖腳本使用（地址origine與參數）。
+   ================================================================== */
+const FRAME_SLOTS = [
+  { x:-2.75, y:3.55, z:-3.88, w:.62, h:.48, start:0 },
+  { x:-1.85, y:3.55, z:-3.88, w:.62, h:.48, start:3 },
+  { x:-0.95, y:3.55, z:-3.88, w:.62, h:.48, start:6 },
+  { x:-0.05, y:3.55, z:-3.88, w:.62, h:.48, start:9 },
+  { x:-2.75, y:2.88, z:-3.88, w:.62, h:.48, start:12 },
+  { x:-1.85, y:2.88, z:-3.88, w:.62, h:.48, start:15 },
+  { x:-0.95, y:2.88, z:-3.88, w:.62, h:.48, start:18 },
+  { x:-0.05, y:2.88, z:-3.88, w:.62, h:.48, start:1 },
+  { x:-2.75, y:2.21, z:-3.88, w:.62, h:.48, start:4 },
+  { x:-1.85, y:2.21, z:-3.88, w:.62, h:.48, start:7 },
+  { x:-0.95, y:2.21, z:-3.88, w:.62, h:.48, start:10 },
+  { x:-0.05, y:2.21, z:-3.88, w:.62, h:.48, start:13 }
+];
+
+const MAP_SETTINGS = {
+  vosOrigin: "https://app.vosviewer.com",
+  simpleUiParam: "simple_ui=true",
+  mapSceneId: "scene-map",
+  refreshDelayMs: 120
+};
+
+/* ==================================================================
+   場景切換
+   ================================================================== */
+(function () {
+  const scenes = ["door", "room", "map"];
+  function go(name) {
+    scenes.forEach(function (n) {
+      const el = document.getElementById("scene-" + n);
+      if (el) el.classList.toggle("is-active", n === name);
+    });
+    document.querySelectorAll("#topbar button[data-go]").forEach(function (b) {
+      b.classList.toggle("is-current", b.getAttribute("data-go") === name);
+    });
+    if (name === "map" && typeof map !== "undefined" && map.invalidateSize) {
+      setTimeout(function () { map.invalidateSize(); }, MAP_SETTINGS.refreshDelayMs);
+    }
+    window.dispatchEvent(new CustomEvent("roomscenechange", { detail: { name: name } }));
+  }
+  window.__goScene = go;
+
+  function backToRoom() {
+    document.querySelectorAll(".modal.is-open").forEach(function (m) { m.classList.remove("is-open"); });
+    go("room");
+  }
+  window.__backToRoom = backToRoom;
+  document.querySelectorAll("[data-back-room]").forEach(function (b) {
+    b.addEventListener("click", backToRoom);
+  });
+
+  document.querySelectorAll("#topbar button[data-go]").forEach(function (b) {
+    b.addEventListener("click", function () { go(b.getAttribute("data-go")); });
+  });
+  ["enterBtn", "doorHotspot", "mailboxHotspot", "plantHotspot"].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("click", function () { go("room"); });
+    if (id === "doorHotspot") {
+      el.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go("room"); }
+      });
+    }
+  });
+  // 支援以網址 #room / #map 直接開啟指定場景，方便測試與分享
+  var initialScene = (location.hash || "").replace("#", "");
+  go(scenes.indexOf(initialScene) >= 0 ? initialScene : "door");
+})();
+
+
+
+/* ==================================================================
+   Three.js 3D 房間：相機視差、實體家具、3D 雪花與光線
+   ================================================================== */
+(function () {
+  const mount = document.getElementById("room3d");
+  const errBox = document.getElementById("room3d-error");
+  if (!mount) return;
+  if (typeof THREE === "undefined") {
+    if (errBox) errBox.style.display = "flex";
+    console.error("THREE.js 未載入");
+    return;
+  }
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050a16);
+  scene.fog = new THREE.FogExp2(0x070d1b, 0.042);
+
+  const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 80);
+  const baseCam = new THREE.Vector3(0, 2.55, 7.2);
+  camera.position.copy(baseCam);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = .68;
+  mount.appendChild(renderer.domElement);
+
+  function woodTexture(base, dark) {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 256;
+    const g = c.getContext("2d");
+    g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = dark; g.lineWidth = 2; g.globalAlpha = .35;
+    for (let y = 8; y < 256; y += 18) {
+      g.beginPath(); g.moveTo(0, y);
+      for (let x = 0; x <= 256; x += 32) g.lineTo(x, y + Math.sin(x * .05 + y) * 3);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(3, 3);
+    return t;
+  }
+  function labelTexture(title, sub) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 256;
+    const g = c.getContext("2d");
+    g.fillStyle = "#7a432c"; g.fillRect(0, 0, 512, 256);
+    g.fillStyle = "#d9a25a"; g.fillRect(18, 18, 476, 220);
+    g.fillStyle = "#5b301e"; g.fillRect(28, 28, 456, 200);
+    g.fillStyle = "#ffe0a8"; g.textAlign = "center";
+    g.font = "bold 64px sans-serif"; g.fillText(title, 256, 118);
+    g.font = "28px sans-serif"; g.fillText(sub, 256, 172);
+    return new THREE.CanvasTexture(c);
+  }
+  function mapTexture() {
+    const c = document.createElement("canvas");
+    c.width = 400; c.height = 260;
+    const g = c.getContext("2d");
+    g.fillStyle = "#ded6bd"; g.fillRect(0, 0, 400, 260);
+    g.fillStyle = "#6f9b6a";
+    g.beginPath(); g.ellipse(200, 140, 150, 70, -.2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#b45b45";
+    [[150,120],[210,150],[260,110]].forEach(function (p) {
+      g.beginPath(); g.arc(p[0], p[1], 6, 0, Math.PI * 2); g.fill();
+    });
+    g.fillStyle = "#4b3828"; g.font = "24px sans-serif"; g.fillText("東涌地圖", 24, 38);
+    return new THREE.CanvasTexture(c);
+  }
+  function screenTexture() {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 320;
+    const g = c.getContext("2d");
+    const grad = g.createLinearGradient(0, 0, 0, 320);
+    grad.addColorStop(0, "#3d6fa1"); grad.addColorStop(1, "#101d33");
+    g.fillStyle = grad; g.fillRect(0, 0, 512, 320);
+    g.fillStyle = "rgba(255,255,255,.18)";
+    for (let i = 0; i < 8; i++) g.fillRect(30, 40 + i * 32, 120 + (i % 3) * 70, 10);
+    g.fillStyle = "#c89547"; g.fillRect(300, 90, 150, 120);
+    return new THREE.CanvasTexture(c);
+  }
+
+  const MAT = {
+    floor: new THREE.MeshStandardMaterial({ map: woodTexture("#342316", "#100a06"), roughness: .86 }),
+    wall: new THREE.MeshStandardMaterial({ map: woodTexture("#251c15", "#0b0705"), roughness: .94 }),
+    wood: new THREE.MeshStandardMaterial({ map: woodTexture("#3c291b", "#140c07"), roughness: .78 }),
+    darkWood: new THREE.MeshStandardMaterial({ color: 0x2a1b12, roughness: .8 }),
+    roof: new THREE.MeshStandardMaterial({ map: woodTexture("#2f2116", "#0e0906"), roughness: .9, side: THREE.DoubleSide }),
+    metal: new THREE.MeshStandardMaterial({ color: 0x1c2220, metalness: .55, roughness: .42 }),
+    stove: new THREE.MeshStandardMaterial({ color: 0x9c998f, roughness: .6, metalness: .2 }),
+    fabric: new THREE.MeshStandardMaterial({ color: 0x9a8b72, roughness: .98 }),
+    fabricDark: new THREE.MeshStandardMaterial({ color: 0x665944, roughness: .98 }),
+    bookCover: new THREE.MeshStandardMaterial({ color: 0x5d2f20, roughness: .7 }),
+    pages: new THREE.MeshStandardMaterial({ color: 0xe4d7b8, roughness: .9 }),
+    iron: new THREE.MeshStandardMaterial({ color: 0x11130f, metalness: .35, roughness: .55 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x2b5d92, transparent: true, opacity: .22, roughness: .1, side: THREE.DoubleSide, depthWrite: false }),
+    night: new THREE.MeshBasicMaterial({ color: 0x071027, side: THREE.DoubleSide }),
+    fire: new THREE.MeshStandardMaterial({ color: 0xff8a32, emissive: 0xff5a18, emissiveIntensity: 2.2 })
+  };
+
+  function box(w, h, d, mat, x, y, z, rx, ry, rz) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; if (rz) m.rotation.z = rz;
+    m.castShadow = true; m.receiveShadow = true;
+    scene.add(m); return m;
+  }
+  function beam(p1, p2, r, mat) {
+    const a = new THREE.Vector3(p1[0], p1[1], p1[2]);
+    const b = new THREE.Vector3(p2[0], p2[1], p2[2]);
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, dir.length(), 8), mat);
+    m.position.copy(a.clone().add(b).multiplyScalar(.5));
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    m.castShadow = true; m.receiveShadow = true;
+    scene.add(m); return m;
+  }
+  function roofY(x) { return 4.2 + (5 - Math.abs(x)) / 5 * 1.0; }
+
+  // --- 房間盒體 ---
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 8), MAT.floor);
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  box(10, 5, .12, MAT.wall, 0, 2.5, -4.06); // 後牆
+  box(.12, 5, 8, MAT.wall, -5.06, 2.5, 0);   // 左牆
+  // 右牆：兩扇大窗的開口（窗台高度 1.62，上緣 3.86）
+  box(.12, 4.2, .8, MAT.wall, 5.06, 2.1, -3.6);
+  box(.12, 4.2, .4, MAT.wall, 5.06, 2.1, 0);
+  box(.12, 4.2, .8, MAT.wall, 5.06, 2.1, 3.6);
+  box(.12, 1.62, 6.4, MAT.wall, 5.06, .81, 0);
+  box(.12, .34, 6.4, MAT.wall, 5.06, 4.03, 0);
+  // 斜屋頂
+  function roofPlane(points) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, MAT.roof);
+    m.receiveShadow = true; scene.add(m); return m;
+  }
+  roofPlane([-5,4.2,-4, 0,5.2,-4, 0,5.2,4, -5,4.2,4]);
+  roofPlane([0,5.2,-4, 5,4.2,-4, 5,4.2,4, 0,5.2,4]);
+  // 屋頂橫木與椽木
+  [-3.2, -1.1, 1.1, 3.2].forEach(function (z) {
+    beam([-4.96, 4.22, z], [0, 5.18, z], .075, MAT.darkWood);
+    beam([0, 5.18, z], [4.96, 4.22, z], .075, MAT.darkWood);
+  });
+  [-4.6, -2.3, 0, 2.3, 4.6].forEach(function (x) {
+    beam([x, roofY(x) - .05, -3.95], [x, roofY(x) - .05, 3.95], .09, MAT.wood);
+  });
+  beam([-5, 4.18, -4], [5, 4.18, -4], .11, MAT.darkWood);
+
+  // --- 右側大窗：真實開口、窗框中梃、橫向窗台 ---
+  const WIN_B = 1.62, WIN_T = 3.86;
+  [[-3.08,-.22],[.22,3.08]].forEach(function (pair) {
+    const z0 = pair[0], z1 = pair[1], zc = (z0 + z1) / 2, ym = (WIN_B + WIN_T) / 2;
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0, WIN_T - WIN_B), MAT.glass);
+    glass.rotation.y = -Math.PI / 2; glass.position.set(4.94, ym, zc); scene.add(glass);
+    [[z0,WIN_B],[z1,WIN_B],[z0,WIN_T],[z1,WIN_T],[zc,WIN_B],[zc,WIN_T]].forEach(function (q) {
+      box(.2, .13, .13, MAT.wood, 4.9, q[1], q[0]);
+    });
+    [z0, zc, z1].forEach(function (z) { beam([4.9,WIN_B,z],[4.9,WIN_T,z],.075,MAT.wood); });
+    [WIN_B, WIN_T, ym].forEach(function (y) { beam([4.9,y,z0],[4.9,y,z1],.06,MAT.wood); });
+    // 窗外中景樹影
+    [-2.2, .9, 2.5].forEach(function (z, i) {
+      const h = 1.2 + i * .25;
+      const tr = new THREE.Mesh(new THREE.ConeGeometry(.42, h, 6), new THREE.MeshBasicMaterial({ color: 0x0d1e39 }));
+      tr.position.set(6.3, .9 + h / 2, z); scene.add(tr);
+    });
+  });
+  const outside = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), MAT.night);
+  outside.rotation.y = -Math.PI / 2; outside.position.set(7.6, 3, 0); scene.add(outside);
+  // 窗外遠山
+  [-3.4, -1.2, 1.4, 3.2].forEach(function (z, i) {
+    const h = 1.6 + (i % 2) * .7;
+    const c = new THREE.Mesh(new THREE.ConeGeometry(1.4, h, 4), new THREE.MeshBasicMaterial({ color: 0x0b1b34 }));
+    c.position.set(6.7, h / 2, z); c.rotation.y = Math.PI / 4; scene.add(c);
+  });
+  // 窗台薄板 + 窗下矮書架（格框、層板、書脊；高度不擋窗）
+  box(.58, .09, 6.35, MAT.wood, 4.72, 1.59, 0);
+  const winShelf = new THREE.Group();
+  box(.06, 1.34, 6.2, MAT.darkWood, 4.98, .78, 0); // 背板
+  box(.52, .07, 6.2, MAT.wood, 4.71, 1.49, 0);     // 頂板
+  box(.52, .07, 6.2, MAT.wood, 4.71, .1, 0);       // 底板
+  box(.52, .06, 6.2, MAT.wood, 4.71, .78, 0);      // 中層板
+  [-3.05,-2.15,-1.25,-.35,.55,1.45,2.35,3.05].forEach(function (z) {
+    box(.52, 1.34, .05, MAT.darkWood, 4.71, .78, z);
+  });
+  const bookPalette = [0x8d5f49,0x567a76,0xb09a6b,0x765e84,0x53708c,0x9a7248,0x435d4d,0xa08a6a,0x6b4b58];
+  function bookMat(i) { return new THREE.MeshStandardMaterial({ color: bookPalette[i % bookPalette.length], roughness: .86 }); }
+  [-3.05,-2.15,-1.25,-.35,.55,1.45,2.35,3.05].forEach(function (z0, bay, arr) {
+    if (bay === arr.length - 1) return;
+    const z1 = arr[bay + 1];
+    [.14, .82].forEach(function (baseY, level) {
+      let cursor = z0 + .08, i = 0;
+      while (cursor < z1 - .08) {
+        const t = .07 + ((i * 3 + bay + level) % 4) * .02;
+        const h = .3 + ((i * 5 + bay * 2 + level) % 5) * .035;
+        if (cursor + t > z1 - .06) break;
+        box(.3, h, t, bookMat(i + bay * 3 + level * 7), 4.66, baseY + h / 2, cursor + t / 2);
+        cursor += t + .008; i++;
+      }
+    });
+  });
+  winShelf.add.apply(winShelf, []);
+  winShelf.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(winShelf);
+  // 白貓（異色瞳）：重塑比例並放在兩扇窗中間的窗台
+  const cat = new THREE.Group();
+  const fur = new THREE.MeshStandardMaterial({ color: 0xfaf8f3, roughness: .9, emissive: 0x2a2a28, emissiveIntensity: .22 });
+  const pink = new THREE.MeshStandardMaterial({ color: 0xd79a9d, roughness: .9 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(.2, 24, 18), fur);
+  body.scale.set(.84, 1.16, 1.02); body.position.set(0, .21, 0); cat.add(body);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(.13, 18, 14), fur);
+  chest.scale.set(.85, 1.1, .75); chest.position.set(0, .24, .13); cat.add(chest);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.138, 24, 18), fur);
+  head.position.set(0, .51, .07); cat.add(head);
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(.085, 18, 14), fur);
+  muzzle.scale.set(1.1, .6, .4); muzzle.position.set(0, .475, .175); cat.add(muzzle);
+  [-.095, .095].forEach(function (dx) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(.068, .14, 4), fur);
+    ear.position.set(dx * .8, .65, .06); ear.rotation.z = dx > 0 ? -.2 : .2; cat.add(ear);
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(.04, .09, 4), pink);
+    inner.position.set(dx * .8, .65, .09); inner.rotation.z = ear.rotation.z; cat.add(inner);
+  });
+  [[-.068,0x6f8fb0],[.068,0xb98d6c]].forEach(function (e) {
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(.027, 14, 12), new THREE.MeshStandardMaterial({ color: e[1], emissive: e[1], emissiveIntensity: .35 }));
+    iris.position.set(e[0] * .72, .52, .185); cat.add(iris);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(.013, 10, 8), new THREE.MeshBasicMaterial({ color: 0x1c2026 }));
+    pupil.position.set(e[0] * .72, .52, .209); cat.add(pupil);
+    const spark = new THREE.Mesh(new THREE.SphereGeometry(.006, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    spark.position.set(e[0] * .72 - .008, .529, .216); cat.add(spark);
+  });
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(.017, 10, 8), pink);
+  nose.position.set(0, .475, .228); cat.add(nose);
+  [-.085, .085].forEach(function (dx) {
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(.075, 14, 12), fur);
+    paw.scale.set(1, .7, 1.25); paw.position.set(dx * .7, .05, .15); cat.add(paw);
+  });
+  const tailCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, .18, -.2), new THREE.Vector3(.04, .3, -.32),
+    new THREE.Vector3(.16, .45, -.34), new THREE.Vector3(.25, .42, -.24)
+  ]);
+  const tail = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 20, .034, 8, false), fur);
+  cat.add(tail);
+  cat.position.set(4.58, 1.53, 0); cat.rotation.y = -.78; cat.scale.setScalar(1.08); scene.add(cat);
+
+  // 3D 雪花
+  const snowCount = 520;
+  const snowPos = new Float32Array(snowCount * 3);
+  const snowSpeed = new Float32Array(snowCount);
+  for (let i = 0; i < snowCount; i++) {
+    snowPos[i*3] = 5.15 + Math.random() * 3.6;
+    snowPos[i*3+1] = Math.random() * 6.5;
+    snowPos[i*3+2] = -4.2 + Math.random() * 8.4;
+    snowSpeed[i] = .35 + Math.random() * .75;
+  }
+  const snowGeo = new THREE.BufferGeometry();
+  snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPos, 3));
+  const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xeaf3ff, size: .055, transparent: true, opacity: .88, depthWrite: false }));
+  scene.add(snow);
+
+  // --- 左側黑色火爐：爐體、煙囪接到屋頂、清楚火光 ---
+  const stove = new THREE.Group();
+  const stoveX = -3.7, stoveZ = -1.05;
+  const stoveBody = new THREE.Mesh(new THREE.CylinderGeometry(.46, .62, 1.38, 28), MAT.stove);
+  stoveBody.position.y = .69; stoveBody.castShadow = true; stove.add(stoveBody);
+  [0.06, 1.32].forEach(function (y) {
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .1, 28), MAT.iron);
+    band.position.y = y; stove.add(band);
+  });
+  const topPlate = new THREE.Mesh(new THREE.CylinderGeometry(.52, .52, .07, 28), MAT.iron);
+  topPlate.position.y = 1.41; stove.add(topPlate);
+  const roofEnd = roofY(stoveX) - .04;
+  const pipeH = roofEnd - 1.42;
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, pipeH, 16), MAT.iron);
+  pipe.position.y = 1.42 + pipeH / 2; pipe.castShadow = true; stove.add(pipe);
+  [1.75, 2.5, 3.25].forEach(function (y) {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .09, 16), MAT.metal);
+    ring.position.y = y; stove.add(ring);
+  });
+  const flange = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, .12, 16), MAT.iron);
+  flange.position.y = roofEnd - .05; stove.add(flange);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(.56, .52, .1), MAT.iron);
+  door.position.set(0, .72, .59); stove.add(door);
+  const firePlane = new THREE.Mesh(new THREE.PlaneGeometry(.42, .38), MAT.fire);
+  firePlane.position.set(0, .7, .65); stove.add(firePlane);
+  [[-.12,.28,.08],[0,.36,.1],[.13,.26,.07]].forEach(function (f) {
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(f[2], f[1], 8), MAT.fire);
+    flame.position.set(f[0], .62 + f[1] / 2, .69); stove.add(flame);
+  });
+  const ember = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 10), MAT.fire);
+  ember.scale.set(1.5, .35, .5); ember.position.set(0, .53, .68); stove.add(ember);
+  stove.position.set(stoveX, 0, stoveZ); scene.add(stove);
+  const fireLight = new THREE.PointLight(0xff8a3c, 2.1, 8, 1.5);
+  fireLight.position.set(stoveX, .82, stoveZ + .9); scene.add(fireLight);
+  function glowTexture() {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(64,64,4,64,64,64);
+    grad.addColorStop(0,'rgba(255,184,92,.95)');
+    grad.addColorStop(.35,'rgba(255,128,46,.42)');
+    grad.addColorStop(1,'rgba(255,90,20,0)');
+    g.fillStyle = grad; g.fillRect(0,0,128,128);
+    return new THREE.CanvasTexture(c);
+  }
+  const fireGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  fireGlow.scale.set(2.1, 2.1, 1); fireGlow.position.set(stoveX, .78, stoveZ + .85); scene.add(fireGlow);
+
+  // --- 左牆地圖（可點擊切換原有東涌地圖） ---
+  const mapMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.15), new THREE.MeshStandardMaterial({ map: mapTexture(), color: 0x8b8272, roughness: .9, side: THREE.DoubleSide }));
+  mapMesh.rotation.y = Math.PI / 2; mapMesh.position.set(-4.92, 2.75, -1.2);
+  mapMesh.userData.kind = "map"; scene.add(mapMesh);
+
+  // --- 後牆相框 ---
+  const frameMats = [];
+  FRAME_SLOTS.forEach(function (slot, idx) {
+    const g = new THREE.Group();
+    const border = new THREE.Mesh(new THREE.BoxGeometry(slot.w + .1, slot.h + .1, .07), MAT.wood);
+    border.castShadow = true; border.userData.kind = "frame"; border.userData.index = idx; g.add(border);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x33281f, roughness: .9 });
+    const photo = new THREE.Mesh(new THREE.PlaneGeometry(slot.w, slot.h), mat);
+    photo.position.z = .045; photo.userData.kind = "frame"; photo.userData.index = idx; g.add(photo);
+    g.position.set(slot.x, slot.y, slot.z);
+    g.rotation.z = (idx % 3 - 1) * .025;
+    scene.add(g);
+    frameMats.push(mat);
+    const loader = new THREE.TextureLoader();
+    loader.load(PHOTO_LIST[((slot.start % PHOTO_LIST.length) + PHOTO_LIST.length) % PHOTO_LIST.length].file, function (tex) {
+      tex.encoding = THREE.sRGBEncoding; mat.map = tex; mat.needsUpdate = true;
+    });
+  });
+  function setFramePhoto(idx, file) {
+    const mat = frameMats[idx];
+    if (!mat) return;
+    new THREE.TextureLoader().load(file, function (tex) {
+      tex.encoding = THREE.sRGBEncoding; mat.map = tex; mat.needsUpdate = true;
+    });
+  }
+
+  // --- 後牆下橫放格狀書架 ---
+  const shelf = new THREE.Group();
+  const sw = 3.6, sh = 1.05, sd = .55;
+  const back = new THREE.Mesh(new THREE.BoxGeometry(sw, sh, .06), MAT.wood); back.position.set(0, sh/2, -sd/2); shelf.add(back);
+  [[-sw/2,sw/2],[0]].forEach(function (pair) {
+    pair.forEach(function (x) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(.06, sh, sd), MAT.darkWood);
+      p.position.set(x, sh/2, 0); shelf.add(p);
+    });
+  });
+  [0, .52, 1.05].forEach(function (y) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(sw, .05, sd), MAT.wood);
+    p.position.set(0, y, 0); shelf.add(p);
+  });
+  [-.93, .93].forEach(function (cx, col) {
+    [.08, .58].forEach(function (baseY, level) {
+      let cursor = cx - .82, i = 0;
+      while (cursor < cx + .78) {
+        const t = .075 + ((i * 7 + col * 3 + level * 5) % 5) * .018;
+        const h = .28 + ((i * 5 + col * 2 + level) % 6) * .026;
+        if (cursor + t > cx + .82) break;
+        const bk = new THREE.Mesh(new THREE.BoxGeometry(t, h, .34), bookMat(i + col * 4 + level * 9));
+        bk.position.set(cursor + t / 2, baseY + h / 2, .06);
+        if (i % 9 === 8) bk.rotation.z = -.09;
+        shelf.add(bk);
+        cursor += t + .008; i++;
+      }
+    });
+  });
+  shelf.position.set(-1.35, 0, -3.62); shelf.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(shelf);
+
+  // --- 原電腦桌位置：聖誕樹（濃密深綠針葉、銀球星芒、暖燈與禮物） ---
+  const tree = new THREE.Group();
+  const needleA = new THREE.MeshStandardMaterial({ color: 0x123525, roughness: .96 });
+  const needleB = new THREE.MeshStandardMaterial({ color: 0x1b4631, roughness: .96 });
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.12, .17, .5, 12), MAT.darkWood);
+  trunk.position.y = .25; tree.add(trunk);
+  [[1.05, 1.05, .62, 0], [1.0, .72, 1.08, .4], [.86, 1.0, 1.46, .2],
+   [.78, .68, 1.86, .55], [.66, .92, 2.25, .1], [.56, .6, 2.6, .45],
+   [.44, .8, 2.95, .25], [.34, .52, 3.22, .6], [.24, .62, 3.5, .15]].forEach(function (l, i) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(l[0], l[1], 12), i % 2 ? needleB : needleA);
+    cone.position.y = l[2]; cone.rotation.y = l[3]; cone.castShadow = true; tree.add(cone);
+  });
+  function skirtTexture() {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'); g.fillStyle = '#b7a78d'; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = '#8b7a60'; g.lineWidth = 3; g.globalAlpha = .6;
+    for (let i = -256; i < 512; i += 16) {
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 256, 256); g.stroke();
+      g.beginPath(); g.moveTo(i + 256, 0); g.lineTo(i, 256); g.stroke();
+    }
+    return new THREE.CanvasTexture(c);
+  }
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.18, .3, 32, 1, true),
+    new THREE.MeshStandardMaterial({ map: skirtTexture(), side: THREE.DoubleSide, roughness: 1 }));
+  skirt.position.y = .15; skirt.receiveShadow = true; tree.add(skirt);
+  const baubleMats = [
+    new THREE.MeshStandardMaterial({ color: 0xd6dde0, metalness: .85, roughness: .18 }),
+    new THREE.MeshStandardMaterial({ color: 0xe8c984, metalness: .7, roughness: .25 }),
+    new THREE.MeshStandardMaterial({ color: 0xf3f0e8, metalness: .15, roughness: .45 })
+  ];
+  for (let i = 0; i < 28; i++) {
+    const y = .75 + (i % 9) * .34;
+    const r = Math.max(.16, 1.0 * (1 - (y - .6) / 3.2) + .09);
+    const a = i * 2.399;
+    const b = new THREE.Mesh(new THREE.SphereGeometry(.06 + (i % 3) * .018, 12, 10), baubleMats[i % 3]);
+    b.position.set(Math.cos(a) * r, y, Math.sin(a) * r); tree.add(b);
+  }
+  function starGeo() {
+    const sh = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? .06 : .15, a = Math.PI / 2 + i * Math.PI / 5;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      if (i) sh.lineTo(x, y); else sh.moveTo(x, y);
+    }
+    sh.closePath(); return new THREE.ExtrudeGeometry(sh, { depth: .012, bevelEnabled: false });
+  }
+  const starMat = new THREE.MeshBasicMaterial({ color: 0xfff3d6, side: THREE.DoubleSide });
+  const starShape = starGeo();
+  for (let i = 0; i < 8; i++) {
+    const y = .95 + i * .36;
+    const r = Math.max(.18, .92 * (1 - (y - .6) / 3.2) + .06);
+    const a = i * 1.83 + .4;
+    const st = new THREE.Mesh(starShape, starMat);
+    st.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    st.rotation.y = -a + Math.PI / 2; tree.add(st);
+  }
+  const lightMat = new THREE.MeshBasicMaterial({ color: 0xffd88a });
+  for (let i = 0; i < 34; i++) {
+    const y = .5 + i * .098;
+    const r = Math.max(.14, .98 * (1 - (y - .6) / 3.2) + .05);
+    const a = i * .74;
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.022, 8, 6), lightMat);
+    bulb.position.set(Math.cos(a) * r, y, Math.sin(a) * r); tree.add(bulb);
+  }
+  [[-.82, .38, .42, .5, .38, .42], [.78, .3, -.2, .42, .32, .38], [-.3, .22, -.72, .38, .26, .34]].forEach(function (g, i) {
+    const gift = new THREE.Mesh(new THREE.BoxGeometry(g[3], g[4], g[5]), new THREE.MeshStandardMaterial({ color: [0x9a9d98, 0xd9d2c0, 0x6f7a76][i], roughness: .75 }));
+    gift.position.set(g[0], g[1] / 2 + .04, g[2]); gift.castShadow = true; tree.add(gift);
+    const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xf2e9d6, roughness: .7 });
+    const r1 = new THREE.Mesh(new THREE.BoxGeometry(g[3] + .015, .02, .07), ribbonMat);
+    r1.position.set(g[0], g[1] + .045, g[2]); tree.add(r1);
+    const r2 = new THREE.Mesh(new THREE.BoxGeometry(.07, .02, g[5] + .015), ribbonMat);
+    r2.position.set(g[0], g[1] + .045, g[2]); tree.add(r2);
+  });
+  tree.position.set(2.35, 0, -2.85);
+  tree.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(tree);
+  const treeGlow = new THREE.PointLight(0xffc978, .38, 4.5, 1.8);
+  treeGlow.position.set(2.35, 1.9, -2.55); scene.add(treeGlow);
+
+  // --- 休憩區地毯：串起沙發、茶几與落地燈 ---
+  function rugTexture() {
+    const c = document.createElement('canvas'); c.width = c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#9b8e77'; g.beginPath(); g.arc(256,256,254,0,Math.PI*2); g.fill();
+    g.strokeStyle = '#5c4b36'; g.lineWidth = 18; g.beginPath(); g.arc(256,256,230,0,Math.PI*2); g.stroke();
+    g.strokeStyle = '#c7b99d'; g.lineWidth = 9; g.beginPath(); g.arc(256,256,203,0,Math.PI*2); g.stroke();
+    g.strokeStyle = '#6e5c42'; g.lineWidth = 4; g.beginPath(); g.arc(256,256,150,0,Math.PI*2); g.stroke();
+    for (let ring = 0; ring < 2; ring++) {
+      const rr = ring ? 120 : 178, n = ring ? 8 : 12;
+      for (let i = 0; i < n; i++) {
+        const a = i * Math.PI * 2 / n;
+        g.save(); g.translate(256 + Math.cos(a)*rr, 256 + Math.sin(a)*rr); g.rotate(a);
+        g.fillStyle = ring ? '#7d6a4e' : '#4d3f2f'; g.fillRect(-14,-14,28,28);
+        g.restore();
+      }
+    }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+  }
+  const rug = new THREE.Mesh(new THREE.CircleGeometry(2.25, 64), new THREE.MeshStandardMaterial({ map: rugTexture(), roughness: 1, side: THREE.DoubleSide }));
+  rug.rotation.x = -Math.PI / 2; rug.position.set(-.08, .018, 1.05); rug.receiveShadow = true; scene.add(rug);
+
+  // --- 單一圓形茶几：深木桌面、下圓層架、三支穩固桌腳 ---
+  const table = new THREE.Group();
+  const topDisc = new THREE.Mesh(new THREE.CylinderGeometry(.72, .68, .11, 40), MAT.wood);
+  topDisc.position.y = .62; table.add(topDisc);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.7, .035, 10, 40), MAT.darkWood);
+  rim.rotation.x = Math.PI / 2; rim.position.y = .62; table.add(rim);
+  const apron = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, .09, 32), MAT.darkWood);
+  apron.position.y = .53; table.add(apron);
+  const lowDisc = new THREE.Mesh(new THREE.CylinderGeometry(.44, .44, .06, 36), MAT.darkWood);
+  lowDisc.position.y = .27; table.add(lowDisc);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(.095, .12, .32, 16), MAT.wood);
+  post.position.y = .43; table.add(post);
+  [0, 1, 2].forEach(function (i) {
+    const a = i * Math.PI * 2 / 3 + .5;
+    beam([0,.32,0],[Math.cos(a)*.51,.07,Math.sin(a)*.51],.055,MAT.darkWood);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .05, 12), MAT.metal);
+    cap.position.set(Math.cos(a)*.51, .04, Math.sin(a)*.51); table.add(cap);
+  });
+  table.position.set(.65, 0, 1.05); table.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(table);
+
+  // --- 茶几上的電腦（小型筆電，畫面朝觀眾） ---
+  const laptop = new THREE.Group();
+  const lapBase = new THREE.Mesh(new THREE.BoxGeometry(.64, .04, .42), MAT.metal);
+  lapBase.position.set(0, .02, 0); laptop.add(lapBase);
+  const keyboard = new THREE.Mesh(new THREE.BoxGeometry(.54, .008, .28), MAT.darkWood);
+  keyboard.position.set(0, .045, .04); laptop.add(keyboard);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(.64, .4, .035), MAT.metal);
+  lid.position.set(0, .23, -.2); lid.rotation.x = -.22; laptop.add(lid);
+  const laptopScreen = new THREE.Mesh(new THREE.PlaneGeometry(.56, .33), new THREE.MeshBasicMaterial({ map: screenTexture() }));
+  laptopScreen.position.set(0, .23, -.178); laptopScreen.rotation.x = -.22; laptop.add(laptopScreen);
+  laptop.position.set(-.24, .675, .04); laptop.rotation.y = .28; table.add(laptop);
+
+  // --- 茶几上的檔案書：立起展示、封面清楚可點擊 ---
+  const bookStand = new THREE.Group();
+  const bCover = new THREE.Mesh(new THREE.BoxGeometry(.9, .64, .09), MAT.bookCover);
+  bCover.position.set(0, 0, .05); bookStand.add(bCover);
+  const bPages = new THREE.Mesh(new THREE.BoxGeometry(.82, .57, .07), MAT.pages);
+  bPages.position.set(.02, -.01, -.01); bookStand.add(bPages);
+  const bSpine = new THREE.Mesh(new THREE.BoxGeometry(.08, .64, .12), MAT.bookCover);
+  bSpine.position.set(-.45, 0, .02); bookStand.add(bSpine);
+  const bLabel = new THREE.Mesh(new THREE.PlaneGeometry(.84, .58), new THREE.MeshBasicMaterial({ map: labelTexture("東涌檔案書", "點按翻閱") }));
+  bLabel.position.set(0, 0, .105); bookStand.add(bLabel);
+  bookStand.traverse(function (o) { if (o.isMesh) o.userData.kind = "book"; });
+  bookStand.scale.setScalar(.72); bookStand.position.set(.36, .91, .16); bookStand.rotation.y = -.18; table.add(bookStand);
+
+  // --- 單人沙發：側面輪廓，正面朝向茶几（+X） ---
+  const sofa = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.3, .24, 1.42), MAT.fabricDark);
+  base.position.set(0, .4, 0); sofa.add(base);
+  const cushion = new THREE.Mesh(new THREE.SphereGeometry(.5, 24, 16), MAT.fabric);
+  cushion.scale.set(1.28, .3, 1.35); cushion.position.set(.05, .58, 0); sofa.add(cushion);
+  const backrest = new THREE.Mesh(new THREE.BoxGeometry(.28, .9, 1.5), MAT.fabricDark);
+  backrest.position.set(-.68, .78, 0); sofa.add(backrest);
+  const backCushion = new THREE.Mesh(new THREE.SphereGeometry(.38, 18, 12), MAT.fabric);
+  backCushion.scale.set(.45, .85, 1.7); backCushion.position.set(-.48, .88, 0); sofa.add(backCushion);
+  [-.68, .68].forEach(function (z) {
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, 1.4, 18), MAT.fabricDark);
+    arm.rotation.z = Math.PI / 2; arm.position.set(0, .76, z); sofa.add(arm);
+    const armTop = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), MAT.fabric);
+    armTop.scale.set(3.4, .55, 1); armTop.position.set(0, .92, z); sofa.add(armTop);
+  });
+  const pillow = new THREE.Mesh(new THREE.SphereGeometry(.26, 16, 12), MAT.bookCover);
+  pillow.scale.set(.5, .8, 1.15); pillow.position.set(-.3, .88, .4); sofa.add(pillow);
+  [[-.5,.55],[.5,.55],[-.5,-.55],[.5,-.55]].forEach(function (q) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .3, 10), MAT.darkWood);
+    leg.position.set(q[0], .15, q[1]); sofa.add(leg);
+  });
+  sofa.position.set(-1.85, 0, 1.05); sofa.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(sofa);
+
+  // --- 燈具：真實 3D 位置 ---
+  const warmLights = [];
+  [[-1.05,-.7],[1.2,.35]].forEach(function (p) {
+    const x = p[0], z = p[1], ry = roofY(x);
+    beam([x, ry - .05, z], [x, 3.55, z], .018, MAT.metal);
+    const shadeMat = new THREE.MeshStandardMaterial({ color: 0xb59a6e, emissive: 0xffb45c, emissiveIntensity: .35, side: THREE.DoubleSide, roughness: .7 });
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(.2, .38, .34, 20, 1, true), shadeMat);
+    shade.position.set(x, 3.42, z); shade.castShadow = true; scene.add(shade);
+    const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffe2a6, emissive: 0xffb45c, emissiveIntensity: .8 });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.09, 12, 10), bulbMat); bulb.position.set(x, 3.32, z); scene.add(bulb);
+    const pl = new THREE.PointLight(0xffb968, 1.05, 6.2, 1.7); pl.position.set(x, 3.18, z); pl.castShadow = false; scene.add(pl);
+    warmLights.push({ light: pl, bulb: bulbMat, shade: shadeMat });
+  });
+  // 落地燈：移到沙發後方，附穩固底座
+  const lampX = -2.72, lampZ = .35;
+  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(.28, .34, .07, 24), MAT.iron);
+  lampBase.position.set(lampX, .035, lampZ); lampBase.castShadow = true; scene.add(lampBase);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 1.62, 12), MAT.metal);
+  pole.position.set(lampX, .84, lampZ); pole.castShadow = true; scene.add(pole);
+  const floorShadeMat = new THREE.MeshStandardMaterial({ color: 0xc0a77c, emissive: 0xffb45c, emissiveIntensity: .3, side: THREE.DoubleSide, roughness: .7 });
+  const floorShade = new THREE.Mesh(new THREE.CylinderGeometry(.25, .36, .36, 20, 1, true), floorShadeMat);
+  floorShade.position.set(lampX, 1.7, lampZ); scene.add(floorShade);
+  const floorLight = new THREE.PointLight(0xffc07a, .62, 4.8, 1.7); floorLight.position.set(lampX, 1.62, lampZ); scene.add(floorLight);
+  warmLights.push({ light: floorLight, bulb: floorShadeMat, shade: floorShadeMat });
+  // 微弱環境光與藍色月光
+  const ambient = new THREE.AmbientLight(0x445a80, .08); scene.add(ambient);
+  const moon = new THREE.DirectionalLight(0x5f83bd, .22); moon.position.set(7, 5, 1); scene.add(moon);
+
+  // --- 滑鼠視差、拖曳與點擊 ---
+  let mouseNX = 0, mouseNY = 0, dragX = 0, dragY = 0;
+  let dragging = false, down = null;
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const look = new THREE.Vector3(0, 2.15, -1.5);
+  const targetCam = new THREE.Vector3();
+
+  function setNdc(e) {
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  }
+  function pick(e) {
+    setNdc(e); raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(scene.children, true);
+    for (let i = 0; i < hits.length; i++) {
+      const u = hits[i].object.userData;
+      if (!u || !u.kind) continue;
+      if (u.kind === "frame" && window.__openPhotoFrame) window.__openPhotoFrame(u.index);
+      if (u.kind === "book" && window.__openBook) window.__openBook();
+      if (u.kind === "map" && window.__goScene) window.__goScene("map");
+      break;
+    }
+  }
+  renderer.domElement.addEventListener("pointermove", function (e) {
+    const r = renderer.domElement.getBoundingClientRect();
+    mouseNX = ((e.clientX - r.left) / r.width) * 2 - 1;
+    mouseNY = ((e.clientY - r.top) / r.height) * 2 - 1;
+    if (dragging && down) {
+      dragX = THREE.MathUtils.clamp(dragX + (e.clientX - down.x) * .002, -1.1, 1.1);
+      dragY = THREE.MathUtils.clamp(dragY - (e.clientY - down.y) * .0015, -.45, .45);
+      down = { x: e.clientX, y: e.clientY };
+    }
+    if (!dragging) {
+      setNdc(e); raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObjects(scene.children, true);
+      const interactive = hits.some(function (h) { return h.object.userData && h.object.userData.kind; });
+      renderer.domElement.style.cursor = interactive ? "pointer" : "grab";
+    }
+  });
+  renderer.domElement.addEventListener("pointerdown", function (e) {
+    dragging = true; down = { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY };
+  });
+  renderer.domElement.addEventListener("pointerup", function (e) {
+    dragging = false;
+    if (down) {
+      const moved = Math.hypot(e.clientX - down.startX, e.clientY - down.startY);
+      if (moved < 6) pick(e);
+    }
+    down = null;
+  });
+  renderer.domElement.addEventListener("pointerleave", function () { dragging = false; down = null; mouseNX = 0; mouseNY = 0; });
+
+  function resetView() { dragX = 0; dragY = 0; mouseNX = 0; mouseNY = 0; }
+  const resetBtn = document.getElementById("resetViewBtn");
+  if (resetBtn) resetBtn.addEventListener("click", resetView);
+
+  // --- 燈光模式 ---
+  let lightsOn = window.__roomLightsOn !== false;
+  function setLights(on) {
+    lightsOn = on;
+    warmLights.forEach(function (w) {
+      w.light.intensity = on ? (w.light === floorLight ? .62 : 1.05) : .004;
+      if (w.bulb.emissive) w.bulb.emissiveIntensity = on ? .8 : .015;
+      if (w.bulb.color) w.bulb.color.setHex(on ? 0xffe2a6 : 0x39342e);
+      if (w.shade && w.shade.emissive) w.shade.emissiveIntensity = on ? .35 : .01;
+    });
+    ambient.intensity = on ? .08 : .035;
+    moon.intensity = on ? .22 : .34;
+    fireLight.intensity = on ? 2.1 : 2.6; // 關燈仍保留火光
+    fireGlow.material.opacity = on ? .85 : 1;
+    treeGlow.intensity = on ? .38 : .12;
+    MAT.fire.emissiveIntensity = on ? 2.6 : 3.4;
+  }
+  window.addEventListener("roomlights", function (e) { setLights(e.detail.on); });
+  setLights(lightsOn);
+
+  // --- resize / animate ---
+  function resize() {
+    const w = mount.clientWidth || window.innerWidth;
+    const h = mount.clientHeight || window.innerHeight;
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  }
+  window.addEventListener("resize", resize);
+  window.addEventListener("roomscenechange", function (e) { if (e.detail.name === "room") resize(); });
+  resize();
+
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const roomEl = document.getElementById("scene-room");
+    if (!roomEl || !roomEl.classList.contains("is-active")) return;
+    const dt = Math.min(clock.getDelta(), .05);
+    targetCam.set(baseCam.x + mouseNX * .85 + dragX, baseCam.y - mouseNY * .32 + dragY, baseCam.z);
+    camera.position.lerp(targetCam, .06);
+    look.lerp(new THREE.Vector3(mouseNX * .45, 2.15 - mouseNY * .18, -1.5), .06);
+    camera.lookAt(look);
+    const pos = snowGeo.attributes.position.array;
+    for (let i = 0; i < snowCount; i++) {
+      pos[i*3+1] -= snowSpeed[i] * dt;
+      pos[i*3] += Math.sin((pos[i*3+1] + i) * .7) * dt * .06;
+      if (pos[i*3+1] < -.2) { pos[i*3+1] = 6.4; pos[i*3] = 5.15 + Math.random() * 3.6; }
+    }
+    snowGeo.attributes.position.needsUpdate = true;
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.__room3d = { setFramePhoto: setFramePhoto, setLights: setLights, resetView: resetView };
+})();
+
+/* ==================================================================
+   開燈／關燈：Web Audio 即時合成按鍵聲 + 暖光／暗夜氛圍切換
+   ================================================================== */
+(function () {
+  const room = document.getElementById("scene-room");
+  const toggle = document.getElementById("lightToggle");
+  const state = document.getElementById("lightState");
+  const icon = document.getElementById("lightIcon");
+  const sound = document.getElementById("soundToggle");
+  if (!room || !toggle) return;
+
+  let soundOn = true;
+  let audioContext = null;
+  let lightsOn = true;
+
+  function playClick() {
+    if (!soundOn) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioContext) audioContext = new AC();
+      if (audioContext.state === "suspended") audioContext.resume();
+      const t = audioContext.currentTime;
+      const gain = audioContext.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.13, t + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.085);
+      gain.connect(audioContext.destination);
+      [1650, 2450].forEach(function (freq, i) {
+        const osc = audioContext.createOscillator();
+        osc.type = i ? "sine" : "triangle";
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, t + 0.07);
+        osc.connect(gain);
+        osc.start(t);
+        osc.stop(t + 0.09);
+      });
+    } catch (e) {
+      console.warn("Web Audio 按鍵音效不可用", e);
+    }
+  }
+
+  function render() {
+    room.classList.toggle("lights-off", !lightsOn);
+    toggle.setAttribute("aria-pressed", String(!lightsOn));
+    state.textContent = lightsOn ? "ON" : "OFF";
+    icon.textContent = lightsOn ? "☀" : "☾";
+    toggle.querySelector("span:nth-child(2)").textContent = lightsOn ? "開燈" : "關燈";
+    window.__roomLightsOn = lightsOn;
+    window.dispatchEvent(new CustomEvent("roomlights", { detail: { on: lightsOn } }));
+  }
+
+  toggle.addEventListener("click", function () {
+    lightsOn = !lightsOn;
+    render();
+    playClick();
+  });
+  sound.addEventListener("click", function (e) {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    sound.textContent = soundOn ? "♪" : "×";
+    sound.title = soundOn ? "音效開啟" : "音效靜音";
+    if (soundOn) playClick();
+  });
+  sound.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sound.click(); }
+  });
+  render();
+})();
+
+/* ==================================================================
+   相框牆：3D 相框點擊 → 放大照片；上一張／下一張同步更新該相框
+   ================================================================== */
+(function () {
+  const big = document.getElementById("photoBig");
+  const title = document.getElementById("photoTitle");
+  const note = document.getElementById("photoNote");
+  const modal = document.getElementById("photoModal");
+  let activeSlot = 0;
+
+  function photoAt(i) { return PHOTO_LIST[((i % PHOTO_LIST.length) + PHOTO_LIST.length) % PHOTO_LIST.length]; }
+
+  function show(idx) {
+    const p = photoAt(FRAME_SLOTS[idx].start);
+    big.src = p.file; title.textContent = p.title; note.textContent = p.note;
+  }
+  function renderFrame(idx) {
+    const p = photoAt(FRAME_SLOTS[idx].start);
+    if (window.__room3d) window.__room3d.setFramePhoto(idx, p.file);
+    show(idx);
+  }
+  function openFrame(idx) {
+    activeSlot = idx;
+    show(idx);
+    modal.classList.add("is-open");
+  }
+  function step(delta) {
+    FRAME_SLOTS[activeSlot].start += delta;
+    renderFrame(activeSlot);
+  }
+
+  window.__openPhotoFrame = openFrame;
+  document.getElementById("photoPrev").addEventListener("click", function () { step(-1); });
+  document.getElementById("photoNext").addEventListener("click", function () { step(1); });
+})();
+
+/* ==================================================================
+   檔案書：直接從地圖圖層 json_M2final_villages_text_point_2 提取五條村資料
+   ================================================================== */
+(function () {
+  const nav = document.getElementById("bookNav");
+  const page = document.getElementById("bookPage");
+  const modal = document.getElementById("bookModal");
+  const MISSING = "資料中暫無此欄位";
+
+  function pick(props, aliases) {
+    if (!props) return null;
+    for (const alias of aliases) {
+      for (const key of Object.keys(props)) {
+        if (key.toLowerCase() === alias.toLowerCase()) {
+          const v = props[key];
+          if (v !== null && v !== undefined && String(v).trim() !== "") return v;
+        }
+      }
+    }
+    return null;
+  }
+  function text(v) {
+    if (v === null || v === undefined || String(v).trim() === "") return MISSING;
+    return String(v).replace(/\r/g, "").trim();
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function lines(s) {
+    return esc(s).replace(/\n/g, "<br>");
+  }
+
+  // 讀取地圖資料（全域變數由 qgis2web 的 data/*.js 建立）
+  const layer = (typeof json_M2final_villages_text_point_2 !== "undefined")
+    ? json_M2final_villages_text_point_2 : null;
+  let entries = [];
+  if (layer && Array.isArray(layer.features)) {
+    entries = layer.features
+      .filter(function (f) { return f && f.geometry && f.properties; })
+      .map(function (f) {
+        const p = f.properties;
+        return {
+          name:       text(pick(p, FIELD_ALIASES.name)),
+          id:         text(pick(p, FIELD_ALIASES.id)),
+          keywords:   text(pick(p, FIELD_ALIASES.keywords)),
+          collocates: text(pick(p, FIELD_ALIASES.collocates)),
+          intro:      text(pick(p, FIELD_ALIASES.intro)),
+          vos:        pick(p, FIELD_ALIASES.vos)
+        };
+      })
+      .filter(function (e) { return e.name !== MISSING; });
+  }
+  entries.sort(function (a, b) {
+    const ai = VILLAGE_ORDER.findIndex(function (n) { return a.name.indexOf(n) >= 0 || n.indexOf(a.name) >= 0; });
+    const bi = VILLAGE_ORDER.findIndex(function (n) { return b.name.indexOf(n) >= 0 || n.indexOf(b.name) >= 0; });
+    return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
+  });
+
+  function renderPage(i) {
+    const e = entries[i];
+    if (!e) {
+      page.innerHTML = "<h3>檔案書</h3><p>地圖圖層中沒有可讀取的村落資料，請檢查 data/M2final_villages_text_point_2.js。</p>";
+      return;
+    }
+    const vosHtml = e.vos
+      ? '<a href="' + esc(e.vos) + '" target="_blank" rel="noopener">開啟此村 VOSviewer 網路 ↗</a>' +
+        '<br><span style="font-size:11px;word-break:break-all">' + esc(e.vos) + "</span>"
+      : MISSING;
+    page.innerHTML =
+      "<h3>" + esc(e.name) + "</h3>" +
+      '<div class="place">村落編號：' + esc(e.id) + "　｜　資料來源：M2final_villages_text_point_2.js</div>" +
+      "<h4>聚落／人文介紹</h4><p>" + lines(e.intro) + "</p>" +
+      "<h4>關鍵詞／文本摘要（top_terms）</h4><p>" + lines(e.keywords) + "</p>" +
+      "<h4>共現詞彙（collocates）</h4><p>" + lines(e.collocates) + "</p>" +
+      "<h4>VOSviewer 網路</h4><p>" + vosHtml + "</p>" +
+      '<p class="sub" style="margin-top:18px">註：以上欄位直接取自地圖圖層；「' + MISSING +
+      "」表示原資料沒有對應欄位，未填入任何推測文字。若日後更新地圖資料，重新整理本頁即會同步更新。</p>";
+    nav.querySelectorAll("button").forEach(function (b, j) { b.classList.toggle("is-current", j === i); });
+  }
+
+  entries.forEach(function (e, i) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = e.name;
+    b.addEventListener("click", function () { renderPage(i); });
+    nav.appendChild(b);
+  });
+
+  function openBook() {
+    modal.classList.add("is-open");
+    renderPage(0);
+  }
+  window.__openBook = openBook;
+  if ((location.hash || "").replace("#", "") === "book") {
+    if (window.__goScene) window.__goScene("room");
+    setTimeout(openBook, 250);
+  }
+  document.getElementById("openBookBtn").addEventListener("click", openBook);
+})();
+
+/* ==================================================================
+   說明彈窗與關閉按鈕
+   ================================================================== */
+(function () {
+  document.getElementById("openHelpBtn").addEventListener("click", function () {
+    document.getElementById("helpModal").classList.add("is-open");
+  });
+  document.querySelectorAll("[data-close]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.getElementById(b.getAttribute("data-close")).classList.remove("is-open");
+    });
+  });
+  document.querySelectorAll(".modal").forEach(function (m) {
+    m.addEventListener("click", function (e) {
+      if (e.target === m) m.classList.remove("is-open");
+    });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (window.__backToRoom) window.__backToRoom();
+    else document.querySelectorAll(".modal.is-open").forEach(function (m) { m.classList.remove("is-open"); });
+  });
+})();
+</script>
+</body>
+</html>
