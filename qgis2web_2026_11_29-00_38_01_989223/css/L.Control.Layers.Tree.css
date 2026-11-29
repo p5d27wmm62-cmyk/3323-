@@ -1,0 +1,5 @@
+/* Minimal local placeholder for qgis2web L.Control.Layers.Tree.
+   The project CSS from qgis2web references this file; keeping it local
+   prevents a 404 while the standard Leaflet layer control remains functional. */
+.leaflet-control-layers-tree .leaflet-control-layers-list{margin:0}
+.leaflet-control-layers-tree ul{list-style:none;margin:0;padding-left:14px}

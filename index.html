@@ -333,8 +333,7 @@ button{font-family:inherit;cursor:pointer}
         var map = L.map('map', {
             zoomControl:false, maxZoom:28, minZoom:1
         }).fitBounds([[22.2610350135187,113.91301111273545],[22.296790178686095,113.95686273583807]]);
-        /* 已停用 L.Hash，避免與三幕場景的 #room / #map / #book 路由衝突 */
-        // var hash = new L.Hash(map);
+        var hash = new L.Hash(map);
         map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
         var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
         // remove popup's row if "visible-with-data"
